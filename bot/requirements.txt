@@ -1,5 +1,3 @@
-# Vibe-Trading Bot (Defensive/Sandbox Edition) dependencies
-#
-# The bot runs FULLY OFFLINE (simulated) without any of these installed.
-# Install alpaca-py only when you want to connect to the PAPER endpoint.
+# Vibe-Trading Bot (Real Edition) dependencies
 alpaca-py==0.33.1
+openai==1.59.6

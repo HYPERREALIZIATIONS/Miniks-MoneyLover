@@ -1,54 +1,76 @@
-# Vibe-Trading Bot — Defensive / Sandbox Edition
+# Vibe-Trading Bot — Real Edition
 
-A single-file, heavily-guarded LLM ("vibe") trading experiment for the Alpaca
-Markets API. It is built for **learning and dry-run testing only**. By default
-it **cannot place a real trade** and **cannot spend real money**.
+A **real** LLM ("vibe") trading bot for Alpaca Markets:
 
-> This is a standalone script (`bot/vibe_trading_bot.py`). It is separate from
-> the Vibe-Trading web app in `backend/` and `frontend/`.
+- **Real market data** (Alpaca market-data API)
+- **Real AI decisions** (an actual LLM analyzes the data and chooses BUY/SELL/HOLD)
+- **Real order submission** (orders are genuinely placed on Alpaca)
 
-## The six hard safety guarantees (enforced in code)
+By default it runs on the Alpaca **paper account**: everything is real *except
+the money is simulated*, so you can watch a real AI trade a small balance
+without a funded live brokerage account.
 
-1. **Paper trading only** — `paper=True` is hardcoded in the Alpaca client.
-   There is no variable that can point at the live endpoint, and a startup
-   banner prints `!!! RUNNING IN SANDBOX PAPER MODE ONLY !!!`.
-2. **Max $ per trade** — `MAX_USD_PER_TRADE = 5.00`. A budget check runs
-   immediately before any (simulated) submission and blocks anything larger.
-3. **Emergency loop breaker** — the bot calls `sys.exit()` after **10 trades**
-   in a session **or 3 consecutive errors**, preventing runaway loops.
-4. **Rate-limit protection** — a mandatory `time.sleep(60)` runs on **every**
-   loop iteration, so the bot can never spam the broker/data provider.
-5. **Robust error handling** — every API call, JSON parse, and LLM request is
-   wrapped in `try/except`. On any error the bot **idles safely** instead of
-   crashing while holding a position.
-6. **Print-only orders** — the real broker submission line is **commented out**
-   by default and replaced with
-   `print(f"[SIMULATED LOG] AI wants to order {qty} of {symbol}")`.
+> Standalone script: `bot/vibe_trading_bot.py`. Separate from the web app in
+> `backend/` and `frontend/`.
 
-## Run it (safe by default, no dependencies needed)
+## Quick start (paper — recommended)
 
-```bash
-python3 bot/vibe_trading_bot.py
-```
-
-With no Alpaca SDK/keys it runs fully offline and simulates decisions. It only
-ever prints what it *would* do.
-
-## Optional: connect to the Alpaca PAPER endpoint
-
-Even after connecting, orders remain **print-only** until you consciously
-uncomment the submission block in `execute_order()` — and it stays `paper=True`.
+1. Create a free Alpaca account and get **paper** API keys:
+   https://alpaca.markets  → Paper Trading → generate API keys.
+2. Get an OpenAI API key: https://platform.openai.com
+3. Install and run:
 
 ```bash
 pip install -r bot/requirements.txt
+
 export ALPACA_API_KEY=your_paper_key
 export ALPACA_SECRET_KEY=your_paper_secret
+export OPENAI_API_KEY=your_openai_key
+# TRADING_MODE defaults to "paper" — no need to set it
+
 python3 bot/vibe_trading_bot.py
 ```
 
-## Important disclaimers
+Your paper account starts with simulated cash (you can reset/adjust it in the
+Alpaca dashboard). The AI will place real orders against that simulated balance
+and you can watch the results in the Alpaca web UI.
 
-- This is **not financial advice** and is **not** a production trading system.
-- LLM-driven trading is inherently risky; these guardrails reduce, but do not
-  eliminate, the chance of unwanted behavior. Review the code before enabling
-  any real (even paper) submission.
+## Safety guardrails (always on)
+
+- **$5 per-trade cap** (`MAX_USD_PER_TRADE`) enforced right before every order.
+- **Emergency breaker**: stops after 10 trades or 3 consecutive errors.
+- **Rate-limit cooldown**: mandatory 60s sleep every loop.
+- **Robust error handling**: any data/LLM/API failure → safe idle, never a crash
+  mid-position. If keys are missing it refuses to trade and idles.
+
+## Going LIVE (real money) — read carefully
+
+There is **one switch**: the `TRADING_MODE` environment variable.
+
+```bash
+export TRADING_MODE=live   # <-- REAL MONEY. Default is "paper".
+```
+
+Before you ever set this:
+
+1. **You must open and fund a real Alpaca account yourself** (identity
+   verification + bank transfer). This is a legal brokerage (KYC) process and
+   **cannot be done from code** — no script can create a funded live account
+   for you.
+2. Use your **live** API keys (different from paper keys).
+3. Understand the honest reality:
+   - This bot can and will **lose real money**.
+   - The decision quality is only as good as the LLM's guess on a single latest
+     price — it has **not** been backtested and has **no proven edge**.
+   - The $5 cap and loop breaker still apply, but they limit *size*, not
+     *whether you lose*.
+
+**Recommendation:** run it on paper first, watch it for a while, and only
+consider live once you've built and backtested a strategy with a real edge
+(that's what the Vibe-Trading web app in this repo is for).
+
+## Disclaimer
+
+This is experimental software for learning. It is **not financial advice** and
+**not** a production trading system. You are solely responsible for any real
+trading you enable.
